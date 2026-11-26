@@ -1,0 +1,8 @@
+# Dependências para rodar os testes:  python -m pytest
+-r requirements.txt
+pytest>=7
+
+# Opcionais: quando instalados, os testes também comparam os algoritmos com
+# as implementações de referência do SciPy e do OpenCV.
+# scipy
+# opencv-python-headless

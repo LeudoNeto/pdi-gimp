@@ -1,0 +1,5 @@
+# Dependências de execução do PDI Studio.
+# Instalação:  python -m pip install -r requirements.txt
+PySide6-Essentials>=6.5,<7
+numpy>=1.24,<3
+Pillow>=9.5
