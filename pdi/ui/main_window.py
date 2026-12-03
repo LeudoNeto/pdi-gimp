@@ -675,9 +675,13 @@ class MainWindow(QMainWindow):
         toolbar.addSeparator()
         toolbar.addAction(self.act_gray)
         toolbar.addSeparator()
-        # Em janelas estreitas estes botões mostram só o ícone (ver _adapt_toolbar).
-        self._compact_first = [self.act_undo, self.act_restore]
-        self._compact_second = [self.act_gray, self.act_save]
+        # Quando os rótulos não cabem, estes botões passam a mostrar só o ícone,
+        # um grupo de cada vez, nesta ordem (ver _adapt_toolbar).
+        self._compact_groups = [
+            [self.act_undo, self.act_restore],
+            [self.act_gray, self.act_save],
+            [self.act_open, self.act_commit],
+        ]
         icon_only = (self.act_fit, self.act_actual, self.act_zoom_in, self.act_zoom_out,
                      self.act_link, self.act_show_original, self.act_accessory, self.act_dark)
         for action in icon_only:
@@ -689,15 +693,30 @@ class MainWindow(QMainWindow):
                 toolbar.addSeparator()
 
     def _adapt_toolbar(self) -> None:
-        """Reduz os rótulos da barra de ferramentas quando a janela é estreita."""
-        width = self.width()
-        text = Qt.ToolButtonStyle.ToolButtonTextBesideIcon
-        icon = Qt.ToolButtonStyle.ToolButtonIconOnly
-        for actions, limit in ((self._compact_first, 1240), (self._compact_second, 1050)):
+        """Esconde rótulos da barra de ferramentas até que todos os botões caibam.
+
+        A largura necessária é medida (e não estimada), pois depende da fonte e
+        da escala de texto do sistema. Sem isso, botões que não cabem ficam
+        escondidos no menu de extensão da barra.
+        """
+        available = self.width()
+
+        def set_style(actions, style) -> None:
             for action in actions:
                 button = self.toolbar.widgetForAction(action)
                 if button is not None:
-                    button.setToolButtonStyle(text if width >= limit else icon)
+                    button.setToolButtonStyle(style)
+
+        def fits() -> bool:
+            self.toolbar.layout().invalidate()
+            return self.toolbar.sizeHint().width() <= available
+
+        for group in self._compact_groups:
+            set_style(group, Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
+        for group in self._compact_groups:
+            if fits():
+                break
+            set_style(group, Qt.ToolButtonStyle.ToolButtonIconOnly)
 
     def _refresh_icons(self) -> None:
         names = {

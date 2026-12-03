@@ -385,14 +385,18 @@ def _run_power(img: np.ndarray, p: Values) -> Result:
 
 
 def _run_equalize(img: np.ndarray, p: Values) -> Result:
-    lut = intensity.equalization_lut(img)
+    min_to_zero = bool(p.get("min_to_zero", False))
+    lut = intensity.equalization_lut(img, min_to_zero)
     out = intensity.apply_lut(img, lut)
+    lowest = int(img.min())
     return Result(
         outputs=[Output("Imagem equalizada", out)],
         extras=[_transfer_curve("Transformação (CDF × 255)", lut)],
         metrics=[
             ("Níveis distintos na entrada", str(len(np.unique(img)))),
             ("Níveis distintos na saída", str(len(np.unique(out)))),
+            (f"Pixels no menor nível ({lowest})", pct(float(np.mean(img == lowest)))),
+            (f"Menor nível {lowest} vai para", str(int(lut[lowest]))),
         ],
     )
 
@@ -765,12 +769,21 @@ PROCESSES: List[Process] = [
     Process(
         key="equalize", name="Equalização de histograma", group=GROUP_INTENSITY, modes=ONLY_GRAY,
         run=_run_equalize,
+        params=(
+            Param("min_to_zero", "Levar o menor nível a 0", "bool", False,
+                  tip=(
+                      "Desmarcado: fórmula do livro, s = 255 · CDF. Marcado: s = 255 · (CDF − CDFmín) / "
+                      "(1 − CDFmín), como no OpenCV. Só faz diferença quando muitos pixels têm o menor "
+                      "nível (fundo preto extenso), que pela fórmula do livro fica cinza."
+                  )),
+        ),
         formula="s_k = (L − 1) · Σ p_r(r_j), j = 0..k   (CDF da imagem × 255)",
         effect=(
             "Espalha as intensidades por toda a faixa de 0 a 255: o histograma fica mais uniforme e o "
             "contraste global aumenta. Compare os histogramas abaixo."
         ),
         slug="equalizada",
+        summary=lambda v: "menor nível → 0" if v.get("min_to_zero") else "fórmula do livro",
     ),
     Process(
         key="slicing", name="Fatiamento por intensidade", group=GROUP_INTENSITY, modes=ONLY_GRAY,
@@ -898,7 +911,7 @@ PROCESSES: List[Process] = [
             Param("magnitude", "Magnitude", "choice", "euclidean",
                   choices=(("euclidean", "√(gx² + gy²)"), ("absolute", "|gx| + |gy|")),
                   tip="Forma de combinar os dois componentes do gradiente."),
-            _output_mode("rescale"),
+            _output_mode("clip"),
             _border(),
         ),
         formula="M(x, y) = √(gx² + gy²),  com gx e gy obtidos pelas máscaras de Sobel",

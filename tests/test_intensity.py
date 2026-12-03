@@ -145,6 +145,29 @@ def test_equalize_is_idempotent(gray):
 def test_equalize_constant_image():
     img = np.full((8, 8), 77, dtype=np.uint8)
     assert np.all(intensity.equalize(img) == 255)
+    assert np.all(intensity.equalize(img, min_to_zero=True) == 0)
+
+
+def test_equalize_min_to_zero_keeps_a_dominant_black_background():
+    img = np.zeros((40, 40), dtype=np.uint8)
+    img[10:30, 10:30] = np.arange(100, 200, 0.25).astype(np.uint8).reshape(20, 20)   # objeto sobre fundo preto
+    book = intensity.equalize(img)
+    variant = intensity.equalize(img, min_to_zero=True)
+    background = img == 0
+    assert np.all(book[background] == round(255 * background.mean()))    # fundo vira cinza (fórmula do livro)
+    assert np.all(variant[background] == 0)                               # fundo continua preto
+    assert variant.max() == 255 and book.max() == 255
+
+
+def test_equalize_min_to_zero_matches_opencv(gray, random_gray, rng):
+    cv2 = pytest.importorskip("cv2")
+    dark = np.clip(rng.normal(40, 15, size=(64, 64)), 0, 255).astype(np.uint8)
+    for img in (gray, random_gray, dark, np.full((5, 5), 9, np.uint8)):
+        expected = cv2.equalizeHist(np.ascontiguousarray(img))
+        diff = np.abs(intensity.equalize(img, min_to_zero=True).astype(int) - expected.astype(int))
+        if img.min() == img.max():
+            continue                     # o OpenCV mantém a imagem constante; aqui ela vai a 0
+        assert diff.max() <= 1 and np.mean(diff == 0) > 0.99
 
 
 # --------------------------------------------------------------------------- #

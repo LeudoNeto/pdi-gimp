@@ -101,7 +101,7 @@ Outros recursos:
 | Limiarização | limiar *k* | cinza |
 | Transformação logarítmica | ganho *c*, escala de *r*, base do logaritmo | cinza e coloridas |
 | Transformação de potência (gama) | ganho *c*, gama *γ* | cinza e coloridas |
-| Equalização de histograma | (nenhum); mostra os histogramas antes e depois | cinza |
+| Equalização de histograma | opção de levar o menor nível a 0; mostra os histogramas antes e depois | cinza |
 | Fatiamento por intensidade | faixa [*A*, *B*], fundo preservado ou zero, valor de realce | cinza |
 | Filtro de média gaussiana | janela, desvio padrão *σ*, borda | cinza e coloridas |
 | Filtros de mediana, mínimo e máximo | janela, borda | cinza e coloridas |
@@ -137,7 +137,10 @@ como parâmetro.
   é possível usar `r` normalizado em [0, 1] e as bases 10 e 2; ao trocar, o
   ganho é reajustado para o valor de fundo de escala correspondente.
 - **Potência.** `s = c · r^γ` com `r` e `s` normalizados em [0, 1].
-- **Equalização.** `s_k = (L − 1) · Σ p_r(r_j)`, a CDF multiplicada por 255.
+- **Equalização.** `s_k = (L − 1) · Σ p_r(r_j)`, a CDF multiplicada por 255
+  (fórmula do livro, também usada pelo MATLAB e pelo scikit-image). Numa imagem
+  com fundo preto extenso esse fundo fica cinza; a opção *Levar o menor nível
+  a 0* usa a variante do OpenCV, que desconta a CDF do menor nível.
 - **HSV.** Cada componente é exibido em 8 bits: H de 0° a 360° vira 0 a 255;
   S e V de 0 a 1 viram 0 a 255.
 - **Bordas dos filtros espaciais.** Replicação da borda (padrão), zeros ou
@@ -147,7 +150,8 @@ como parâmetro.
   min-max (o menor valor vira 0 e o maior vira 255). Para janelas maiores que
   3 × 3 a máscara é estendida mantendo a soma zero.
 - **Sobel.** Máscaras clássicas em 3 × 3 e generalização binomial para
-  janelas maiores. A magnitude é reescalada para [0, 255] (padrão) ou saturada.
+  janelas maiores. A magnitude é saturada em 255 (padrão) ou reescalada para
+  [0, 255].
 - **Domínio da frequência.** Preenchimento com zeros para `P = 2M` e `Q = 2N`
   (pode ser desligado), espectro centralizado e `D0` medido em amostras do
   espectro usado. Passa-alta = 1 − passa-baixa; a saída do passa-alta é
@@ -162,6 +166,7 @@ como parâmetro.
 ```
 main.py                 ponto de entrada
 run.bat / run.sh        inicializadores (criam o ambiente e abrem o programa)
+testes.bat              roda todos os testes automatizados
 requirements.txt        dependências
 pdi/
   core/                 algoritmos em NumPy, sem interface
@@ -185,15 +190,31 @@ acrescentar um processo basta descrevê-lo ali (nome, parâmetros e função).
 
 ## Testes
 
+No Windows, dê dois cliques em **`testes.bat`** (usa o mesmo ambiente do
+`run.bat` e instala o pytest na primeira vez). Em qualquer sistema:
+
 ```sh
 python -m pip install -r requirements-dev.txt
 python -m pytest
 ```
 
-Os testes conferem cada algoritmo contra implementações de referência
-(cálculo direto por força bruta e, quando instalados, SciPy e OpenCV),
-exercitam todos os processos nos limites dos parâmetros e simulam o uso da
-interface sem abrir janelas.
+São três camadas, todas sem abrir janelas na tela:
+
+- **Algoritmos** (`tests/test_*.py` do núcleo): cada função conferida contra
+  cálculo direto por força bruta e, quando instalados, SciPy e OpenCV.
+- **Interface** (`tests/test_ui.py`): estados da janela, habilitação dos
+  processos, salvar, encadear, zoom e temas.
+- **Ponta a ponta** (`tests/test_interface_e2e.py`): um usuário simulado
+  opera o programa com cliques e digitação (abre a imagem pelo botão, clica no
+  processo, digita os parâmetros, clica em Aplicar e salva pelo botão da
+  imagem). São mais de 80 casos, com todos os 21 processos e parâmetros
+  variados, em imagens cinza e coloridas, quadradas e de tamanho ímpar. Cada
+  imagem exibida e cada PNG salvo é comparado com `tests/referencias.py`,
+  que reimplementa os processos direto das definições do livro, sem usar o
+  código do programa. Os ruídos são conferidos pela estatística (média,
+  desvio e proporções de sal e pimenta).
+
+Para ver cada caso pelo nome: `python -m pytest tests/test_interface_e2e.py -v`.
 
 ## Solução de problemas
 

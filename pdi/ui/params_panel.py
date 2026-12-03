@@ -58,9 +58,14 @@ class FloatSpinBox(QDoubleSpinBox):
 
 
 class OddSpinBox(QSpinBox):
-    """Caixa para o tamanho da janela: só valores ímpares, exibidos como ``n × n``."""
+    """Caixa para o tamanho da janela: só valores ímpares, exibidos como ``n × n``.
+
+    Aceita o que o usuário costuma digitar: ``7``, ``7x7``, ``7X7``, ``7*7`` ou
+    ``7 × 7``. Vale o primeiro número; um valor par sobe para o ímpar seguinte.
+    """
 
     _PATTERN = re.compile(r"\s*(\d+)")
+    _ALLOWED = re.compile(r"\s*\d*\s*([x×*]\s*\d*)?\s*", re.IGNORECASE)
 
     def textFromValue(self, value: int) -> str:         # noqa: N802
         return f"{value} × {value}"
@@ -73,7 +78,7 @@ class OddSpinBox(QSpinBox):
         return value if value % 2 == 1 else value + 1
 
     def validate(self, text: str, position: int):       # noqa: D102
-        if re.fullmatch(r"\s*\d*\s*(×\s*\d*)?\s*", text):
+        if self._ALLOWED.fullmatch(text):
             state = QValidator.State.Acceptable if self._PATTERN.match(text) else QValidator.State.Intermediate
         else:
             state = QValidator.State.Invalid

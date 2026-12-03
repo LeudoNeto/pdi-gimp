@@ -662,12 +662,21 @@ def test_copy_output_to_clipboard(window, app):
 
 
 def test_toolbar_adapts_to_narrow_windows(window):
+    """Os rótulos somem quando não cabem, e nenhum botão fica escondido na barra."""
+    def hidden_buttons():
+        return [action.text() for action in window.toolbar.actions()
+                if window.toolbar.widgetForAction(action) is not None
+                and not window.toolbar.widgetForAction(action).isVisible()]
+
     button = window.toolbar.widgetForAction(window.act_undo)
-    window.resize(1300, 752)
-    pump(20)
+    window.resize(2600, 752)
+    pump(30)
     assert button.toolButtonStyle() == Qt.ToolButtonStyle.ToolButtonTextBesideIcon
-    window.resize(1000, 640)
-    pump(20)
+    assert hidden_buttons() == []
+    for width in (1600, 1280, 1100, 1000):
+        window.resize(width, 640)
+        pump(30)
+        assert hidden_buttons() == [], width
     assert button.toolButtonStyle() == Qt.ToolButtonStyle.ToolButtonIconOnly
 
 

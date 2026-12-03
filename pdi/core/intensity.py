@@ -104,7 +104,7 @@ def power_transform(img: np.ndarray, c: float, gamma: float) -> np.ndarray:
 # Equalização de histograma
 # --------------------------------------------------------------------------- #
 
-def equalization_lut(img: np.ndarray) -> np.ndarray:
+def equalization_lut(img: np.ndarray, min_to_zero: bool = False) -> np.ndarray:
     """Função de transformação da equalização de histograma.
 
     Para cada nível ``r_k``, com ``p_r`` o histograma normalizado da imagem::
@@ -112,20 +112,35 @@ def equalization_lut(img: np.ndarray) -> np.ndarray:
         s_k = (L - 1) * soma(p_r(r_j), j = 0..k)
 
     ou seja, ``s_k`` é a função de distribuição acumulada (CDF) da imagem
-    multiplicada pelo maior nível de intensidade e arredondada.
+    multiplicada pelo maior nível de intensidade e arredondada (fórmula do
+    livro).
+
+    Com ``min_to_zero`` usa-se a variante que desconta a CDF do menor nível
+    presente, ``CDF_min`` (a mesma do OpenCV)::
+
+        s_k = (L - 1) * (CDF(r_k) - CDF_min) / (1 - CDF_min)
+
+    Ela leva o menor nível a 0. A diferença só é visível quando muitos pixels
+    têm o menor nível (fundo preto extenso): pela fórmula do livro esse fundo
+    vai para (L - 1) * p_r(r_min) e fica cinza.
     """
     histogram = np.bincount(img.ravel(), minlength=LEVELS)
     cdf = np.cumsum(histogram) / img.size
-    return to_uint8(MAX_LEVEL * cdf)
+    if not min_to_zero:
+        return to_uint8(MAX_LEVEL * cdf)
+    cdf_min = cdf[np.flatnonzero(histogram)[0]]
+    if cdf_min >= 1.0:          # imagem constante: o único nível é o menor
+        return np.zeros(LEVELS, dtype=np.uint8)
+    return to_uint8(MAX_LEVEL * np.clip(cdf - cdf_min, 0.0, None) / (1.0 - cdf_min))
 
 
-def equalize(img: np.ndarray) -> np.ndarray:
+def equalize(img: np.ndarray, min_to_zero: bool = False) -> np.ndarray:
     """Equaliza o histograma de uma imagem em escala de cinza.
 
     Espalha as intensidades de forma que o histograma resultante fique o mais
     uniforme possível, aumentando o contraste global da imagem.
     """
-    return apply_lut(img, equalization_lut(img))
+    return apply_lut(img, equalization_lut(img, min_to_zero))
 
 
 # --------------------------------------------------------------------------- #

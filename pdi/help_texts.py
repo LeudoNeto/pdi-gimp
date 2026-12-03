@@ -96,8 +96,17 @@ afastados entre si na saída; níveis raros são comprimidos.</p>
 fica mais espalhado, o que aumenta o contraste global. Ele não fica
 perfeitamente plano porque a imagem é discreta: a transformação só pode mover
 ou juntar barras do histograma, nunca dividi-las (por isso aparecem lacunas).
-Não há parâmetros: o processo é automático. Aplicar a equalização uma segunda
-vez não altera a imagem.</p>
+O processo é automático. Aplicar a equalização uma segunda vez não altera a
+imagem.</p>
+<p><b>Fundo preto extenso:</b> se muitos pixels têm o menor nível (por exemplo,
+56 % de fundo preto numa ressonância), a CDF já começa em 0,56 e esse nível vai
+para 255 × 0,56 ≈ 143: o fundo fica cinza e o objeto é comprimido na metade de
+cima da escala. É o resultado correto da fórmula do livro (o MATLAB e o
+scikit-image fazem o mesmo). A opção <i>Levar o menor nível a 0</i> usa a
+variante s<sub>k</sub> = (L − 1) · (CDF(r<sub>k</sub>) − CDF<sub>mín</sub>) /
+(1 − CDF<sub>mín</sub>), a mesma do OpenCV, que mantém o fundo preto. Nas
+imagens sem um nível dominante as duas fórmulas dão resultados quase
+iguais.</p>
 """,
     "slicing": """
 <p>O fatiamento por níveis de intensidade destaca uma faixa de interesse
@@ -222,7 +231,9 @@ ser aproximada por |g<sub>x</sub>| + |g<sub>y</sub>|.</p>
 <p><b>Parâmetros:</b> a janela maior usa a generalização binomial das máscaras,
 que suaviza mais e produz bordas mais grossas e menos sensíveis a ruído. O
 ajuste da saída define como a magnitude (que pode passar de 255) vira imagem:
-reescalando para 0 a 255 ou saturando em 255.</p>
+saturando em 255 (padrão: as bordas fortes ficam brancas) ou reescalando de 0 a
+255 (o maior valor vira 255; com poucas bordas muito fortes, as demais ficam
+escuras).</p>
 <p><b>O que observar:</b> a saída é escura nas regiões uniformes e clara nas
 bordas, mais clara quanto mais abrupta a transição. Comparado ao Laplaciano, o
 gradiente gera bordas mais grossas e é menos sensível a ruído. As imagens

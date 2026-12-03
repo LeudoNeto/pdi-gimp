@@ -280,7 +280,8 @@ def test_clamp_values_fixes_out_of_range_and_even_windows():
 def test_descriptions_mention_parameters():
     assert P.BY_KEY["median"].describe({"size": 5, "border": "zero"}) == "Filtro de mediana (5 × 5)"
     assert P.BY_KEY["threshold"].describe({"k": 90}) == "Limiarização (k = 90)"
-    assert P.BY_KEY["equalize"].describe({}) == "Equalização de histograma"
+    assert P.BY_KEY["equalize"].describe({"min_to_zero": False}) == "Equalização de histograma (fórmula do livro)"
+    assert P.BY_KEY["equalize"].describe({"min_to_zero": True}) == "Equalização de histograma (menor nível → 0)"
     text = P.BY_KEY["butter_lp"].describe({"d0": 30.0, "order": 2, "pad": True})
     assert text == "Passa-baixa de Butterworth (D0 = 30, n = 2)"
     noise_text = P.BY_KEY["impulse_noise"].describe({"kind": "both", "ps": 0.05, "pp": 0.1, "seed": 1})
